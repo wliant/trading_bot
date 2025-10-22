@@ -1,0 +1,248 @@
+openapi: 3.0.3
+info:
+  title: Bot Alphas API
+  description: Trading strategy service with independent data persistence
+  version: 0.1.0
+  contact:
+    name: Trading Bot Team
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server (exposed port)
+  - url: http://bot_alphas:8080
+    description: Docker internal network
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the bot_alphas service and database connectivity
+      operationId: getHealth
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  service:
+                    type: string
+                    example: bot_alphas
+                  database:
+                    type: string
+                    example: connected
+                  timestamp:
+                    type: string
+                    format: date-time
+        '503':
+          description: Service is unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/alphas/status:
+    get:
+      summary: Get alphas service status
+      description: Returns the current health status of the alphas service
+      operationId: getAlphasStatus
+      tags:
+        - Service Status
+      responses:
+        '200':
+          description: Status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlphaStatusResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/alphas/config:
+    get:
+      summary: Get all configuration
+      description: Returns all configuration key-value pairs
+      operationId: getConfig
+      tags:
+        - Configuration
+      responses:
+        '200':
+          description: Configuration retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  configs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ConfigItem'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      summary: Set configuration value
+      description: Create or update a configuration parameter
+      operationId: setConfig
+      tags:
+        - Configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                config_key:
+                  type: string
+                  example: "max_position_size"
+                config_value:
+                  type: object
+                  example: {"value": 1000, "currency": "USD"}
+              required:
+                - config_key
+                - config_value
+      responses:
+        '200':
+          description: Configuration updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigItem'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/alphas/config/{config_key}:
+    get:
+      summary: Get specific configuration
+      description: Returns a specific configuration value by key
+      operationId: getConfigByKey
+      tags:
+        - Configuration
+      parameters:
+        - name: config_key
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Configuration key to retrieve
+      responses:
+        '200':
+          description: Configuration retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigItem'
+        '404':
+          description: Configuration key not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /docs:
+    get:
+      summary: API Documentation (Swagger UI)
+      description: Interactive API documentation generated by FastAPI
+      tags:
+        - Documentation
+      responses:
+        '200':
+          description: Swagger UI page
+
+components:
+  schemas:
+    AlphaStatusResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        service_name:
+          type: string
+          example: bot_alphas
+        is_healthy:
+          type: boolean
+          example: true
+        last_health_check:
+          type: string
+          format: date-time
+          example: "2025-10-22T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2025-10-22T10:30:00Z"
+      required:
+        - id
+        - service_name
+        - is_healthy
+        - last_health_check
+
+    ConfigItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        config_key:
+          type: string
+          example: "max_position_size"
+        config_value:
+          type: object
+          example: {"value": 1000, "currency": "USD"}
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - config_key
+        - config_value
+
+    Error:
+      type: object
+      properties:
+        detail:
+          type: string
+          example: Configuration not found
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - detail
+
+tags:
+  - name: Health
+    description: Service health monitoring
+  - name: Service Status
+    description: Alphas service status information
+  - name: Configuration
+    description: Trading strategy configuration management
+  - name: Documentation
+    description: API documentation endpoints
